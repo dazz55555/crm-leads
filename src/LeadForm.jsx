@@ -5,6 +5,7 @@ import { StageChips, DateChips, waLink } from './ui.jsx'
 const DETAILS = [
   ['contact', 'Nome do contato'], ['niche', 'Nicho'], ['city', 'Cidade'],
   ['site', 'Site atual'], ['value', 'Valor estimado (R$)'],
+  ['instagram', 'Instagram (link)'], ['maps_url', 'Google Maps (link)'],
 ]
 
 export default function LeadForm({ lead, stages, onClose, onSaved }) {
@@ -45,6 +46,8 @@ export default function LeadForm({ lead, stages, onClose, onSaved }) {
       const row = { stage_id: Number(form.stage_id), phone }
       for (const k of ['company', 'contact', 'niche', 'city', 'site', 'problem', 'next_action', 'next_date'])
         row[k] = form[k]?.trim() || null
+      // só vão se preenchidos ou já existentes, para salvar continuar funcionando sem o script 005
+      for (const k of ['instagram', 'maps_url']) if (form[k] !== undefined) row[k] = form[k]?.trim() || null
       const value = String(form.value ?? '').trim()
       row.value = value === '' ? null : Number(value)
       const saved = await run(lead.id

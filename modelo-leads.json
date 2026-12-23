@@ -1,0 +1,18 @@
+{
+  "origem": "Prospecção · Campinas/SP · padarias",
+  "leads": [
+    {
+      "empresa": "Padaria Exemplo",
+      "telefone": "(19) 90000-0000",
+      "contato": "",
+      "nicho": "Padaria",
+      "cidade": "Campinas",
+      "site": "",
+      "instagram": "@padariaexemplo",
+      "maps": "https://maps.google.com/?q=Padaria+Exemplo",
+      "problema": "Não tem site; o cardápio só existe em fotos no Instagram",
+      "valor": null,
+      "observacao": "4,8 estrelas em 120 avaliações no Google"
+    }
+  ]
+}

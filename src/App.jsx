@@ -6,6 +6,7 @@ import Board from './Board.jsx'
 import LeadForm from './LeadForm.jsx'
 import Stages from './Stages.jsx'
 import Messages from './Messages.jsx'
+import Prospect from './Prospect.jsx'
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -103,7 +104,7 @@ function Crm() {
       <header className="top">
         <strong className="logo">Leads</strong>
         <nav className="seg">
-          {[['inicio', 'Início'], ['funil', 'Funil'], ['mensagens', 'Mensagens'], ['etapas', 'Etapas']].map(([k, n]) => (
+          {[['inicio', 'Início'], ['prospeccao', 'Prospecção'], ['funil', 'Funil'],['mensagens', 'Mensagens'], ['etapas', 'Etapas']].map(([k, n]) => (
             <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>
           ))}
         </nav>
@@ -120,7 +121,11 @@ function Crm() {
           <Home leads={leads} stages={stages} activities={activities} matches={q ? shown : null} onOpen={setOpen}
             patch={patch} done={done} onBoard={() => setTab('funil')} onNew={() => setOpen({})} />
         )}
-        {stages && tab === 'funil' && <Board leads={shown} stages={stages} onOpen={setOpen} patch={patch} />}
+        {!!stages?.length && tab === 'prospeccao' && (
+          <Prospect leads={leads} shown={shown} stages={stages} messages={messages} onOpen={setOpen} done={done}
+            onNew={() => setOpen({})} onImported={(message) => { setToast({ message }); load() }} />
+        )}
+        {stages && tab === 'funil' &&<Board leads={shown} stages={stages} onOpen={setOpen} patch={patch} />}
         {stages && tab === 'mensagens' && <Messages messages={messages} stages={stages} reload={load} />}
         {stages && tab === 'etapas' && <Stages stages={stages} leads={leads} reload={load} />}
       </main>

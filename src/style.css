@@ -227,6 +227,19 @@ details[open] > summary { margin-bottom: 12px }
 /* login */
 .login { max-width: 320px; margin: 14vh auto; padding: 0 16px; display: grid; gap: 12px }
 
+/* prospecção e importação */
+.prospect { max-width: 820px; margin: 0 auto; display: grid; gap: 12px }
+.prospect h2 { margin: 0 }
+.filters { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px }
+.prospects { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.prospects li { gap: 8px }
+.prospects p { margin: 0; font-size: 13px; overflow-wrap: anywhere }
+.prospects .head .open { flex: 1; min-width: 200px }
+.links { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px }
+.code { font: 12px/1.5 ui-monospace, Consolas, monospace }
+.preview-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.preview-list li { display: grid; border-left: 2px solid var(--line-strong); padding-left: 10px; overflow-wrap: anywhere }
+
 /* painel lateral da extensão */
 .ext .top { padding: 10px 12px; gap: 8px }
 .ext .top .ghost { margin-left: auto }
@@ -248,9 +261,11 @@ input[type=checkbox] { width: 16px; height: 16px; flex: none; accent-color: var(
 }
 @media (max-width: 640px) {
   .top { padding: 10px 12px }
+  .seg { width: 100% }
+  .seg button { flex: 1; padding: 5px 4px; font-size: 13px }
   .top input[type=search] { order: 5; max-width: none; width: 100% }
   .app main { padding: 14px }
-  .grid, .pair { grid-template-columns: 1fr }
+  .grid, .pair, .filters { grid-template-columns: 1fr }
 }
 
 @media (prefers-reduced-motion: reduce) {

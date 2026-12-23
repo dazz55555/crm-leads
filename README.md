@@ -5,6 +5,8 @@ Painel com tela inicial de vendas, quadro kanban, etapas configuráveis e ficha 
 - **Início:** meta diária de abordagens, taxa de resposta, valor em negociação, vendido no mês e a fila
   **Fazer agora** (lembretes vencidos, quem respondeu sem próximo passo, quem está há 2+ dias sem
   responder e quem ainda não foi abordado). Lead com lembrete futuro não aparece.
+- **Prospecção:** quem ainda não foi abordado, com links e o problema observado, e a importação de listas
+  (rode antes o `005_prospeccao.sql`).
 - **Funil:** arraste os cartões entre colunas e arraste o fundo para andar pelo quadro.
 - **Mensagens:** textos prontos com `{saudacao}`, `{empresa}`, `{nome}` e `{cidade}`, que a extensão preenche
   (rode antes o `004_mensagens.sql`).
@@ -17,7 +19,8 @@ Precisa do Node.js 20.19+ ou 22.12+.
 2. Use um login seu que já exista em **Authentication > Users**, ou crie um novo.
 3. Em `supabase/002_liberar_meu_usuario.sql`, coloque o e-mail desse login e rode.
    Rode também `supabase/003_cores.sql`, que permite escolher a cor das etapas,
-   e `supabase/004_mensagens.sql`, das mensagens prontas.
+   `supabase/004_mensagens.sql`, das mensagens prontas, e `supabase/005_prospeccao.sql`,
+   dos links de Instagram e Maps.
 4. Copie `.env.example` para `.env` e preencha a URL e a chave **publishable/anon**.
 5. No terminal, dentro da pasta: `npm install` e depois `npm run dev`.
 6. Abra o endereço que aparecer (normalmente http://localhost:5173).
@@ -26,6 +29,27 @@ Precisa do Node.js 20.19+ ou 22.12+.
 - O projeto Supabase é compartilhado com outro sistema. Só usuários em `crm_members` acessam o CRM.
 - Se o outro sistema tiver gatilho na criação de usuários, um usuário novo também passa por ele.
 - Nunca coloque a chave `service_role`/`secret` no `.env`.
+
+## Importar leads
+Em **Prospecção > Importar lista**, cole o JSON ou escolha o arquivo. Antes de gravar, a tela mostra o que
+vai entrar, o que já existe e o que tem problema. Os leads entram na primeira etapa.
+
+O formato está em [`modelo-leads.json`](modelo-leads.json). Só `empresa` é obrigatório.
+
+| Campo | O que é |
+|---|---|
+| `origem` | de onde veio a lista; fica no histórico de cada lead |
+| `empresa`, `contato`, `nicho`, `cidade` | dados do cliente |
+| `telefone` | com DDD |
+| `site` | site atual, vazio se não tiver |
+| `instagram` | `@perfil` ou o link |
+| `maps` | link da empresa no Google Maps |
+| `problema` | o que está ruim ou faltando |
+| `valor` | valor estimado, só o número |
+| `observacao` | vai para o histórico |
+
+Repetido é quem tem o mesmo telefone, o mesmo Instagram ou o mesmo nome na mesma cidade.
+Guarde as listas reais fora desta pasta: o repositório é público.
 
 ## Extensão do WhatsApp Web
 1. Com o `.env` preenchido, rode `npm run build:extension`.
