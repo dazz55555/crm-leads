@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "CRM de Leads",
+  "version": "0.5.0",
+  "description": "Selos, leads e mensagens prontas no WhatsApp Web. Nunca envia nada sozinha.",
+  "permissions": ["sidePanel", "storage", "contextMenus", "clipboardRead"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Abrir CRM de Leads" },
+  "side_panel": { "default_path": "panel.html" },
+  "commands": {
+    "approach-copied": { "suggested_key": { "default": "Alt+Shift+W" }, "description": "Abordar o número copiado" }
+  },
+  "content_scripts": [{ "matches": ["https://web.whatsapp.com/*"], "js": ["content.js"], "css": ["content.css"] }]
+}
