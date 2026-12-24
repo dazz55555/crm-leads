@@ -8,9 +8,13 @@ const daysBetween = (from, to) => Math.round((new Date(to) - new Date(from)) / 8
 const days = (n) => (n === 1 ? '1 dia' : `${n} dias`)
 const total = (list) => list.reduce((sum, l) => sum + Number(l.value || 0), 0)
 
+// etapa de quem não respondeu (reconhecida pelo nome): não é avanço no funil, esteja em que posição estiver
+export const isSilent = (stage) => /sem\s+(resposta|retorno)|n[ãa]o\s+respond/i.test(stage.name)
+
 // activities precisa vir da mais recente para a mais antiga
 export function insights(leads, stages, activities, now = today()) {
-  const open = openStages(stages)
+  const silent = stages.filter(isSilent)
+  const open = openStages(stages).filter((s) => !isSilent(s)) // só as etapas que avançam
   const [, sent, replied] = open
   const stageById = new Map(stages.map((s) => [s.id, s]))
   const history = new Map()
@@ -22,6 +26,8 @@ export function insights(leads, stages, activities, now = today()) {
   // o lead chegou pelo menos até a etapa de posição "index"?
   const reached = (lead, index) => {
     const stage = stageById.get(lead.stage_id)
+    // quem está ou passou por "sem resposta" foi abordado; resposta, só se passou por uma etapa que avança
+    if (index === 1 && (silent.includes(stage) || silent.some((s) => movedTo(lead, s)))) return true
     return stage?.kind === 'ganho' || open.indexOf(stage) >= index || open.slice(index).some((s) => movedTo(lead, s))
   }
 
@@ -29,7 +35,7 @@ export function insights(leads, stages, activities, now = today()) {
   for (const lead of leads) {
     const stage = stageById.get(lead.stage_id)
     if (stage?.kind !== 'aberta') continue
-    const index = open.indexOf(stage)
+    const index = isSilent(stage) ? 1 : open.indexOf(stage) // sem resposta se cobra com follow-up
     const idle = daysBetween(localDate(history.get(lead.id)?.[0]?.created_at || lead.created_at), now)
     let item
     if (lead.next_date) {

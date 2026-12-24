@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { db, run, openStages, stageColor } from './db.js'
+import { isSilent } from './insights.js'
 
 // tons que se leem bem no tema escuro
 const SWATCHES = ['#9aa8bd', '#6ea8fe', '#4fd3e6', '#3fdc98', '#a6d75b', '#f0cb62', '#ff9f5a', '#ff7b72', '#ee8fee', '#b49cfd']
@@ -147,6 +148,7 @@ export default function Stages({ stages, leads, reload }) {
               </select>
               <button className="small danger remove" disabled={count > 0 || stages.length === 1} title={count ? 'Mova os leads antes de excluir' : ''}
                 onClick={() => act(() => run(db.from('crm_stages').delete().eq('id', s.id).select().single()))}>Excluir</button>
+              {isSilent(s) && <small>Pelo nome, conta como abordado que não respondeu e fica fora da negociação.</small>}
               {s.id === first?.id && <small>Entrada: leads que você ainda vai abordar.</small>}
               {s.id === sent?.id && <small>Automática: recebe quem você já mandou mensagem no WhatsApp.</small>}
             </li>
