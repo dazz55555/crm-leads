@@ -1,10 +1,10 @@
 // Ações da extensão sobre o banco. Recebe o banco e o armazenamento de fora para dar para simular.
-import { inDays, normalizePhone, validPhone, samePhone, openStages, stageColor, formatPhone } from '../src/util.js'
+import { inDays, normalizePhone, validPhone, samePhone, openStages, stageColor, formatPhone, waLink } from '../src/util.js'
 
 // chaves locais: chats   = nome da conversa -> id do lead
 //                past    = leads que já saíram da entrada (a automação não os puxa de volta)
 //                pending = conversa que o painel mandou abrir: { id, text, at }
-export function createCore({ db, run, store }) {
+export function createCore({ db, run, store, tabs, windows }) {
   const bump = () => store.set({ rev: Date.now() })
   const getStages = () => run(db.from('crm_stages').select('*').order('position'))
   const getLeads = () => run(db.from('crm_leads').select('*').order('next_date', { nullsFirst: false }).order('id'))
@@ -53,6 +53,20 @@ export function createCore({ db, run, store }) {
       await store.set({ pending: { id: lead.id, text: text || '', at: Date.now() } })
       await bump()
       return { lead, isNew }
+    },
+
+    // abre a conversa na aba do WhatsApp que já está aberta; só recarrega se a extensão não estiver nela
+    async goto({ phone, text }) {
+      const number = validPhone(String(phone || '').replace(/\D/g, ''))
+      if (!number) throw new Error('Número inválido.')
+      const url = waLink(number, text)
+      const open = await tabs.query({ url: 'https://web.whatsapp.com/*' })
+      const tab = open.find((t) => t.active) || open[0]
+      if (!tab) { await tabs.create({ url }); return }
+      await tabs.update(tab.id, { active: true })
+      await windows.update(tab.windowId, { focused: true })
+      try { await tabs.sendMessage(tab.id, { type: 'crm:openChat', phone: number, text: text || '' }) }
+      catch { await tabs.update(tab.id, { url }) }
     },
 
     // a conversa que o painel abriu apareceu: guarda o nome dela no lead

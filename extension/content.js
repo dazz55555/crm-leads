@@ -1,6 +1,6 @@
 // Lê a conversa e desenha os selos do CRM por cima do WhatsApp Web.
-// Nunca clica nem envia nada no WhatsApp. Só escreve na caixa de texto quando você escolhe uma mensagem.
-import { cleanTitle, titlePhone, matchLead, openStages, dueInfo, textOn, fillMessage, sortMessages } from '../src/util.js'
+// Nunca envia nada. Só clica para abrir a conversa que você pediu no Conversar, e escreve na caixa de texto.
+import { cleanTitle, titlePhone, matchLead, openStages, dueInfo, textOn, fillMessage, sortMessages, samePhone, waLink } from '../src/util.js'
 
 // ícones de tique que só aparecem em mensagens suas
 const TICKS = [
@@ -77,12 +77,12 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 // o WhatsApp escuta o teclado na página inteira; o que for digitado nos controles fica neles
 const keepKeys = (node) => { for (const type of ['keydown', 'keyup', 'keypress']) node.addEventListener(type, (e) => e.stopPropagation()) }
 
-function toast(text, action) {
+function toast(text, action, time = 5000) {
   document.querySelector('.crm-toast')?.remove()
   const box = h('div', { className: 'crm-toast' }, h('span', { textContent: text }),
     action && h('button', { type: 'button', textContent: action.label, onclick: () => { action.run(); box.remove() } }))
   document.body.append(box)
-  setTimeout(() => box.remove(), 5000)
+  setTimeout(() => box.remove(), time)
 }
 
 async function attempt(fn) {
@@ -337,6 +337,114 @@ function linkPending() {
   send('arrived', { title: chat.title }).catch(() => {})
 }
 
+// ---------- abrir conversa sem recarregar, pela tela "Nova conversa" ----------
+const NEW_CHAT = ['[data-icon^="new-chat"]', '[aria-label="Nova conversa"]', '[aria-label="New chat"]',
+  '[title="Nova conversa"]', '[title="New chat"]'].join()
+const RESULTS = '[role="listitem"], [role="row"], [role="button"]'
+const visible = (node) => node.getClientRects().length > 0
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const digits = (text) => (text || '').replace(/\D/g, '')
+let opening = false
+let lastOpen = null // até onde a última abertura chegou, sem nomes nem números
+
+async function until(find, time = 4000) {
+  for (const end = Date.now() + time; ; await wait(100)) {
+    const found = find()
+    if (found || Date.now() > end) return found
+  }
+}
+
+// o WhatsApp reage ao apertar do mouse, não só ao clique
+function press(node) {
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+    const Kind = type.startsWith('pointer') ? PointerEvent : MouseEvent
+    node.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, button: 0 }))
+  }
+  node.click()
+}
+
+const fields = () => [...document.querySelectorAll('input, [contenteditable="true"]')]
+  .filter((n) => !n.closest('#main, .crm-menu, .crm-bar') && !['checkbox', 'file', 'radio'].includes(n.type) && visible(n))
+
+// linhas que surgiram com a tela "Nova conversa", fora da lista de conversas
+function results(before) {
+  const all = [...document.querySelectorAll(RESULTS)].filter((n) =>
+    !before.has(n) && !n.closest('#pane-side, #main, .crm-menu, .crm-bar, .crm-toast') && rowName(n) && visible(n))
+  return all.filter((n) => !all.some((other) => other !== n && other.contains(n)))
+}
+
+async function findChat(phone) {
+  lastOpen = { etapa: 'botao' }
+  const button = await until(() => {
+    const node = document.querySelector(NEW_CHAT)
+    return node && (node.closest('button, [role="button"]') || node)
+  }, 2500)
+  if (!button) return null
+
+  const rows = new Set(document.querySelectorAll(RESULTS))
+  const old = new Set(fields())
+  press(button)
+  lastOpen.etapa = 'busca'
+  const search = await until(() => fields().find((n) => !old.has(n)), 2500)
+  if (!search) return null
+  lastOpen.campo = [search.tagName, search.getAttribute('aria-label')]
+  search.focus()
+  document.execCommand('selectAll')
+  document.execCommand('insertText', false, '+' + phone)
+
+  // os 8 últimos dígitos valem com ou sem o nono dígito
+  const tail = phone.slice(-8)
+  const typed = Date.now()
+  lastOpen.etapa = 'resultado'
+  const row = await until(() => {
+    if (!digits(search.value ?? search.textContent).endsWith(tail)) return null
+    const found = results(rows)
+    lastOpen.linhas = found.length
+    // contato salvo aparece só pelo nome: vale se a busca deixou um único resultado
+    return found.find((n) => digits(n.textContent).includes(tail)) ||
+      (Date.now() - typed > 1500 && found.length === 1 ? found[0] : null)
+  }, 5000)
+  if (!row) return null
+
+  const name = cleanTitle(rowName(row).textContent)
+  press(row)
+  lastOpen.etapa = 'conversa'
+  // só segue se o topo mostrar quem foi escolhido: o texto nunca vai para outra conversa
+  return until(() => {
+    const title = cleanTitle(headerName(document.querySelector('#main header'))?.textContent)
+    return title && (title === name || digits(title).endsWith(tail)) ? title : null
+  })
+}
+
+async function openChat({ phone, text }) {
+  if (opening) return
+  opening = true
+  try {
+    closeMenu()
+    if (selecting) setSelecting(false)
+    const title = await findChat(phone)
+    if (!title) {
+      // só volta se a tela "Nova conversa" chegou a abrir
+      if (['busca', 'resultado'].includes(lastOpen.etapa))
+        document.querySelector('[data-icon="back"], [aria-label="Voltar"], [aria-label="Back"]')?.closest('button, [role="button"], span')?.click()
+      return toast('Não consegui abrir esse número pela busca. Ele pode não ter WhatsApp.',
+        { label: 'Abrir recarregando', run: () => location.assign(waLink(phone, text)) }, 15000)
+    }
+    lastOpen = { etapa: 'ok' }
+    const lead = state?.leads.find((l) => samePhone(l.phone, phone))
+    if (lead && state.chats[title] !== lead.id) {
+      state.chats[title] = lead.id
+      send('link', { title, id: lead.id }).catch(() => {})
+    }
+    if (!text || !(await until(composer))) return
+    await wait(400) // o rascunho da conversa volta para a caixa um instante depois
+    const draft = composer()?.textContent || ''
+    if (bare(draft).includes(bare(text))) return
+    if (draft.trim()) return toast('Essa conversa já tem um rascunho: não mexi nele.')
+    await write(text)
+  } finally { opening = false }
+}
+
 // ---------- selos na lista de conversas ----------
 function renderRows() {
   for (const row of document.querySelectorAll(ROWS)) {
@@ -423,13 +531,14 @@ function render() {
 // estrutura da página sem nomes, números ou mensagens, para consertar quando o WhatsApp mudar
 function diagnose() {
   const count = (s) => document.querySelectorAll(s).length
-  const icons = [...document.querySelectorAll('#pane-side [data-icon], #main [data-icon]')].map((n) => n.getAttribute('data-icon'))
+  const icons = [...document.querySelectorAll('[data-icon]')].map((n) => n.getAttribute('data-icon'))
   const ids = [...document.querySelectorAll('#main [data-id]')].slice(-3).map((n) => n.getAttribute('data-id').replace(/[0-9A-F]{5,}/gi, 'X'))
   return {
     versao: chrome.runtime.getManifest?.().version,
     lista: { listitem: count('#pane-side [role="listitem"]'), row: count('#pane-side [role="row"]'), nomes: count('#pane-side span[title]'), selos: count('.crm-badge') },
     conversa: { header: count('#main header'), nome: !!headerName(document.querySelector('#main header')), enviadas: count('#main .message-out'), recebidas: count('#main .message-in'), botao: count('.crm-box') },
     caixa: { rodape: count('#main footer'), editor: count('#main footer [contenteditable="true"]'), mensagens: count('.crm-quick') },
+    novaConversa: { botao: count(NEW_CHAT), ultima: lastOpen },
     formatoIds: ids,
     icones: [...new Set(icons)].sort(),
   }
@@ -473,5 +582,6 @@ chrome.storage.onChanged.addListener((changes) => {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg === 'crm:chat') reply(readChat())
   if (msg === 'crm:diag') reply(diagnose())
+  if (msg?.type === 'crm:openChat') { reply(true); openChat(msg) }
 })
 refresh()

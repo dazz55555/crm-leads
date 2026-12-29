@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useCallback, useEffect, useState } from 'react'
 import { db, normalizePhone, findPhone, matchLead, openStages, today } from '../src/db.js'
-import { StageChips, DateChips, Due, Dot, Toast, waLink } from '../src/ui.jsx'
+import { StageChips, DateChips, Due, Dot, Toast } from '../src/ui.jsx'
 import LeadForm from '../src/LeadForm.jsx'
 import Approach, { readClipboard } from './Approach.jsx'
 import '../src/style.css'
@@ -16,13 +16,8 @@ const whatsappTab = async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   return tab?.url?.startsWith('https://web.whatsapp.com/') ? tab : null
 }
-// abre a conversa na aba do WhatsApp que já existe, sem criar outra
-async function goTo(phone, text) {
-  const tab = (await whatsappTab()) || (await chrome.tabs.query({ url: 'https://web.whatsapp.com/*' }))[0]
-  const url = waLink(phone, text)
-  if (tab) await chrome.tabs.update(tab.id, { url, active: true })
-  else await chrome.tabs.create({ url })
-}
+// abre a conversa na aba do WhatsApp que já existe, sem recarregar
+const goTo = (phone, text) => send('goto', { phone, text })
 
 function Root() {
   const [session, setSession] = useState(undefined)

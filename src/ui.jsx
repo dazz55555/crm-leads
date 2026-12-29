@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
 import { QUICK_DATES, inDays, dueInfo, stageColor } from './db.js'
 
-// com texto, o WhatsApp abre a conversa com ele já na caixa, sem enviar
-export const waLink = (phone, text) =>
-  `https://web.whatsapp.com/send?phone=${phone}` + (text ? `&text=${encodeURIComponent(text)}` : '')
+export { waLink } from './util.js'
 
 export const Dot = ({ color }) => <i className="dot" style={{ '--c': color }} />
 

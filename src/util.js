@@ -92,6 +92,10 @@ export function sortMessages(messages, stageId) {
   return [...messages].sort((a, b) => rank(a) - rank(b) || a.id - b.id)
 }
 
+// com texto, o WhatsApp abre a conversa com ele já na caixa, sem enviar
+export const waLink = (phone, text) =>
+  `https://web.whatsapp.com/send?phone=${phone}` + (text ? `&text=${encodeURIComponent(text)}` : '')
+
 // o WhatsApp envolve números em marcas invisíveis de direção de texto
 export const cleanTitle = (t) => (t || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim()
 

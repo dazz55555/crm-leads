@@ -4,6 +4,8 @@ import { createCore } from './core.js'
 const core = createCore({
   db,
   run,
+  tabs: chrome.tabs,
+  windows: chrome.windows,
   store: {
     get: async (k) => (await chrome.storage.local.get(k))[k],
     set: (values) => chrome.storage.local.set(values),
