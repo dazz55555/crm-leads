@@ -8,6 +8,8 @@ Painel com tela inicial de vendas, quadro kanban, etapas configuráveis e ficha 
 - **Prospecção:** quem ainda não foi abordado, com links e o problema observado, e a importação de listas
   (rode antes o `005_prospeccao.sql`).
 - **Funil:** arraste os cartões entre colunas e arraste o fundo para andar pelo quadro.
+- **Clientes:** tabela com o tempo que cada um passou em cada etapa, com filtro por etapa, dias e tag
+  (rode antes o `006_tags_e_tempo.sql`).
 - **Mensagens:** textos prontos com `{saudacao}`, `{empresa}`, `{nome}` e `{cidade}`, que a extensão preenche
   (rode antes o `004_mensagens.sql`).
 - **Etapas:** arraste para mudar a ordem e clique na bolinha para trocar a cor (rode antes o `003_cores.sql`).
@@ -20,10 +22,18 @@ Precisa do Node.js 20.19+ ou 22.12+.
 3. Em `supabase/002_liberar_meu_usuario.sql`, coloque o e-mail desse login e rode.
    Rode também `supabase/003_cores.sql`, que permite escolher a cor das etapas,
    `supabase/004_mensagens.sql`, das mensagens prontas, e `supabase/005_prospeccao.sql`,
-   dos links de Instagram e Maps.
+   dos links de Instagram e Maps, e `supabase/006_tags_e_tempo.sql`, das tags e do tempo por etapa.
 4. Copie `.env.example` para `.env` e preencha a URL e a chave **publishable/anon**.
 5. No terminal, dentro da pasta: `npm install` e depois `npm run dev`.
 6. Abra o endereço que aparecer (normalmente http://localhost:5173).
+
+## Tags e tempo por etapa
+As tags são criadas na ficha do cliente (digite e aperte Enter) e entram na busca. Na importação, use
+`"tags": ["..."]`.
+
+O tempo é anotado pelo próprio banco a cada mudança de etapa. O que aconteceu antes do
+`006_tags_e_tempo.sql` é reconstruído pelas anotações "Movido para: ...", e o período anterior à primeira
+mudança de cada lead aparece como "Antes da primeira mudança".
 
 ## Atenção
 - O projeto Supabase é compartilhado com outro sistema. Só usuários em `crm_members` acessam o CRM.
@@ -71,6 +81,13 @@ Lá você vê se o número já é um lead, escolhe a mensagem e clica em **Abrir
 texto na caixa: confira e aperte Enter. A área de transferência só é lida quando você usa o atalho ou o
 **Colar**, e dela só é aproveitado o telefone.
 
+### Conversar sem recarregar o WhatsApp
+Com a extensão instalada, o **Conversar** (no painel publicado e no painel lateral) usa a aba do WhatsApp Web
+que já está aberta: abre **Nova conversa**, digita o número, entra na conversa e deixa a mensagem na caixa.
+Se não conseguir, aparece um aviso com **Abrir recarregando**. Uma conversa com rascunho não é alterada.
+Sem a extensão, ou sem aba do WhatsApp aberta, o link abre como antes. O painel precisa estar no mesmo
+Chrome da extensão.
+
 ### No WhatsApp
 - **Mensagens ▾** acima da caixa de texto coloca uma mensagem pronta na conversa aberta. Para leads, as da
   etapa aparecem como botões.
@@ -84,7 +101,7 @@ texto na caixa: confira e aperte Enter. A área de transferência só é lida qu
   precisa estar visível na lista ou aberta. A automação não cria leads sozinha.
 
 A extensão lê a página, desenha os selos e, quando você escolhe uma mensagem, escreve na caixa de texto.
-Nunca envia nada. Se o WhatsApp mudar
+Só clica para abrir a conversa que você pediu no **Conversar**, e nunca envia nada. Se o WhatsApp mudar
 a página, algo pode parar: use **Copiar diagnóstico** no painel lateral (não inclui nomes, números
 nem mensagens) e ajuste `extension/content.js`.
 

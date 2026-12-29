@@ -240,6 +240,29 @@ details[open] > summary { margin-bottom: 12px }
 .preview-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
 .preview-list li { display: grid; border-left: 2px solid var(--line-strong); padding-left: 10px; overflow-wrap: anywhere }
 
+/* tags e tempo por etapa */
+.tags { display: flex; flex-wrap: wrap; gap: 4px }
+.pill { font-size: 11px; padding: 1px 8px; border-radius: 6px; background: var(--hover); color: var(--text); white-space: nowrap }
+.stage-times { list-style: none; margin: 0; padding: 0 }
+.history .stage-times { gap: 4px }
+.history .stage-times li { display: flex; justify-content: space-between; gap: 12px }
+.history .stage-times li.here { border-color: var(--accent) }
+.stage-times b { font-variant-numeric: tabular-nums }
+.clients { max-width: 1280px; margin: 0 auto; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) }
+.clients h2 { margin: 0 }
+.client-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.check { display: flex; align-items: center; gap: 8px }
+.check input { margin: 0 }
+.times { overflow: auto; max-height: calc(100vh - 280px); min-height: 240px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px }
+.times table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums }
+.times :is(th, td) { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+.times thead th { position: sticky; top: 0; z-index: 1; background: var(--raised); font-size: 12px; font-weight: 600; white-space: nowrap }
+.times thead .dot { display: inline-block; margin-right: 2px }
+.times tr > :first-child { position: sticky; left: 0; background: var(--surface); min-width: 200px; max-width: 280px; font-weight: 400 }
+.times thead tr > :first-child { z-index: 2; background: var(--raised) }
+.times td { color: var(--muted); white-space: nowrap }
+.times td.here { color: var(--text); font-weight: 600; background: color-mix(in srgb, var(--c) 16%, transparent) }
+
 /* painel lateral da extensão */
 .ext .top { padding: 10px 12px; gap: 8px }
 .ext .top .ghost { margin-left: auto }
@@ -266,6 +289,9 @@ input[type=checkbox] { width: 16px; height: 16px; flex: none; accent-color: var(
   .top input[type=search] { order: 5; max-width: none; width: 100% }
   .app main { padding: 14px }
   .grid, .pair, .filters { grid-template-columns: 1fr }
+  .client-filters { grid-template-columns: 1fr 1fr }
+  .times { max-height: none }
+  .times tr > :first-child { min-width: 150px; max-width: 170px }
 }
 
 @media (prefers-reduced-motion: reduce) {

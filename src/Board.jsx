@@ -1,12 +1,15 @@
 import { useRef, useState } from 'react'
 import { stageColor } from './db.js'
 import { Dot, Due, waLink } from './ui.jsx'
+import { TagList } from './Tags.jsx'
+import { byLead, duration, stageTimes } from './tracking.js'
 
-export default function Board({ leads, stages, onOpen, patch }) {
+export default function Board({ leads, stages, history, onOpen, patch }) {
   const [over, setOver] = useState(null)
   const [panning, setPanning] = useState(false)
   const board = useRef(null)
   const pan = useRef(null)
+  const paths = byLead(history)
   const move = (lead, stage) => lead.stage_id !== stage.id &&
     patch(lead, { stage_id: stage.id }, `${lead.company} → ${stage.name}`)
 
@@ -58,6 +61,8 @@ export default function Board({ leads, stages, onOpen, patch }) {
                     <b>{l.company}</b>
                     {(l.contact || l.city) && <span className="sub">{[l.contact, l.city].filter(Boolean).join(' · ')}</span>}
                     {l.next_action && <span className="sub">{l.next_action}</span>}
+                    {history && <span className="sub">Há {duration(stageTimes(l, paths.get(l.id)).current)} nesta etapa</span>}
+                    <TagList tags={l.tags} />
                     <Due date={l.next_date} />
                   </button>
                   {(l.phone || next) && (

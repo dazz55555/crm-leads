@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { db, run, normalizePhone, validPhone } from './db.js'
 import { StageChips, DateChips, waLink } from './ui.jsx'
+import { TagInput } from './Tags.jsx'
+import { duration, stageTimes } from './tracking.js'
 
 const DETAILS = [
   ['contact', 'Nome do contato'], ['niche', 'Nicho'], ['city', 'Cidade'],
@@ -8,7 +10,7 @@ const DETAILS = [
   ['instagram', 'Instagram (link)'], ['maps_url', 'Google Maps (link)'],
 ]
 
-export default function LeadForm({ lead, stages, onClose, onSaved }) {
+export default function LeadForm({ lead, stages, tags = [], onClose, onSaved }) {
   const [initial] = useState(() => ({ stage_id: stages[0].id, ...lead }))
   const [form, setForm] = useState(initial)
   const [history, setHistory] = useState([])
@@ -16,6 +18,7 @@ export default function LeadForm({ lead, stages, onClose, onSaved }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [path, setPath] = useState(null) // por onde passou; null = sem o script 006 (ou carregando)
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial)
   const put = (k, v) => setForm((f) => ({ ...f, [k]: v }))
@@ -26,6 +29,12 @@ export default function LeadForm({ lead, stages, onClose, onSaved }) {
     run(db.from('crm_activities').select('*').eq('lead_id', lead.id).order('id', { ascending: false }))
       .then(setHistory).catch((e) => setError(e.message))
   useEffect(() => { if (lead.id) loadHistory() }, [])
+  // consulta também no lead novo: é assim que se sabe se as tags já existem no banco
+  useEffect(() => {
+    run(db.from('crm_stage_history').select('stage_id,entered_at').eq('lead_id', lead.id || 0))
+      .then(setPath).catch(() => setPath(null))
+  }, [])
+  const times = lead.id && path && stageTimes(lead, path)
   useEffect(() => {
     const esc = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', esc)
@@ -50,6 +59,7 @@ export default function LeadForm({ lead, stages, onClose, onSaved }) {
       for (const k of ['instagram', 'maps_url']) if (form[k] !== undefined) row[k] = form[k]?.trim() || null
       const value = String(form.value ?? '').trim()
       row.value = value === '' ? null : Number(value)
+      if (path && form.tags !== undefined) row.tags = form.tags
       const saved = await run(lead.id
         ? db.from('crm_leads').update(row).eq('id', lead.id).select().single()
         : db.from('crm_leads').insert(row).select().single())
@@ -93,6 +103,8 @@ export default function LeadForm({ lead, stages, onClose, onSaved }) {
             <input type="date" aria-label="Data do próximo passo" {...field('next_date')} />
           </fieldset>
 
+          {path && <TagInput value={form.tags || []} options={tags} onChange={(v) => put('tags', v)} />}
+
           <details open={[...DETAILS.map(([k]) => k), 'problem'].some((k) => initial[k])}>
             <summary>Mais detalhes</summary>
             <div className="grid">
@@ -104,6 +116,19 @@ export default function LeadForm({ lead, stages, onClose, onSaved }) {
             </div>
             <label>Problema observado<textarea rows="3" {...field('problem')} /></label>
           </details>
+
+          {times && (
+            <section className="history">
+              <h3>Tempo em cada etapa</h3>
+              <ul className="stage-times">
+                {[...stages, { id: null, name: 'Antes da primeira mudança' }].filter((s) => times.total.has(s.id)).map((s) => (
+                  <li key={s.id ?? 'antes'} className={s.id === lead.stage_id ? 'here' : undefined}>
+                    <span>{s.name}{s.id === lead.stage_id && ' (atual)'}</span><b>{duration(times.total.get(s.id))}</b>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {lead.id && (
             <section className="history">

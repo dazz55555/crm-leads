@@ -7,6 +7,8 @@ import LeadForm from './LeadForm.jsx'
 import Stages from './Stages.jsx'
 import Messages from './Messages.jsx'
 import Prospect from './Prospect.jsx'
+import Clients from './Clients.jsx'
+import { allTags } from './tracking.js'
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -46,6 +48,7 @@ function Crm() {
   const [leads, setLeads] = useState([])
   const [activities, setActivities] = useState([])
   const [messages, setMessages] = useState(undefined) // null = tabela ainda não criada
+  const [history, setHistory] = useState(null) // etapas por onde cada lead passou; null = sem o script 006
   const [open, setOpen] = useState(null) // lead em edição ({} = novo)
   const [search, setSearch] = useState('')
   const [error, setError] = useState('')
@@ -53,13 +56,14 @@ function Crm() {
 
   const load = useCallback(async () => {
     try {
-      const [s, l, a, m] = await Promise.all([
+      const [s, l, a, m, h] = await Promise.all([
         run(db.from('crm_stages').select('*').order('position')),
         run(db.from('crm_leads').select('*').order('next_date', { nullsFirst: false }).order('id')),
         run(db.from('crm_activities').select('lead_id,note,created_at').order('id', { ascending: false })),
         run(db.from('crm_messages').select('*').order('id')).catch(() => null), // sem o script 004, o resto continua
+        run(db.from('crm_stage_history').select('lead_id,stage_id,entered_at').order('entered_at', { ascending: false })).catch(() => null), // idem, script 006
       ])
-      setStages(s); setLeads(l); setActivities(a); setMessages(m); setError('')
+      setStages(s); setLeads(l); setActivities(a); setMessages(m); setHistory(h); setError('')
     } catch (e) { setError(e.message) }
   }, [])
   // recarrega ao voltar para a aba: a extensão pode ter mudado algo
@@ -97,14 +101,14 @@ function Crm() {
   const clearToast = useCallback(() => setToast(null), [])
 
   const q = search.trim().toLowerCase()
-  const shown = leads.filter((l) => !q || [l.company, l.contact, l.phone, l.city, l.niche].join(' ').toLowerCase().includes(q))
+  const shown = leads.filter((l) => !q || [l.company, l.contact, l.phone, l.city, l.niche, ...(l.tags || [])].join(' ').toLowerCase().includes(q))
 
   return (
     <div className="app">
       <header className="top">
         <strong className="logo">Leads</strong>
         <nav className="seg">
-          {[['inicio', 'Início'], ['prospeccao', 'Prospecção'], ['funil', 'Funil'],['mensagens', 'Mensagens'], ['etapas', 'Etapas']].map(([k, n]) => (
+          {[['inicio', 'Início'], ['prospeccao', 'Prospecção'], ['funil', 'Funil'], ['clientes', 'Clientes'], ['mensagens', 'Mensagens'], ['etapas', 'Etapas']].map(([k, n]) => (
             <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>
           ))}
         </nav>
@@ -125,12 +129,13 @@ function Crm() {
           <Prospect leads={leads} shown={shown} stages={stages} messages={messages} onOpen={setOpen} done={done}
             onNew={() => setOpen({})} onImported={(message) => { setToast({ message }); load() }} />
         )}
-        {stages && tab === 'funil' &&<Board leads={shown} stages={stages} onOpen={setOpen} patch={patch} />}
+        {stages && tab === 'funil' && <Board leads={shown} stages={stages} history={history} onOpen={setOpen} patch={patch} />}
+        {!!stages?.length && tab === 'clientes' && <Clients leads={shown} stages={stages} history={history} onOpen={setOpen} />}
         {stages && tab === 'mensagens' && <Messages messages={messages} stages={stages} reload={load} />}
         {stages && tab === 'etapas' && <Stages stages={stages} leads={leads} reload={load} />}
       </main>
       {open && (
-        <LeadForm lead={open} stages={stages} onClose={closeForm}
+        <LeadForm lead={open} stages={stages} tags={allTags(leads)} onClose={closeForm}
           onSaved={(_row, message) => { setOpen(null); setToast({ message }); load() }} />
       )}
       <Toast toast={toast} onDone={clearToast} />

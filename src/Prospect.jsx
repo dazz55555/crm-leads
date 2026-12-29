@@ -3,6 +3,7 @@ import { openStages, sortMessages, fillMessage, formatPhone } from './db.js'
 import { webUrl } from './import.js'
 import { waLink } from './ui.jsx'
 import ImportLeads from './ImportLeads.jsx'
+import { TagList } from './Tags.jsx'
 
 const unique = (list, key) => [...new Set(list.map((l) => l[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const landline = (phone) => /^55\d\d[2-5]\d{7}$/.test(phone)
@@ -70,6 +71,7 @@ export default function Prospect({ leads, shown, stages, messages, onOpen, done,
                     <b>{l.company}</b>
                     <span className="sub">{[l.niche, l.city, formatPhone(l.phone) || 'sem telefone'].filter(Boolean).join(' · ')}
                       {l.phone && landline(l.phone) && ' (fixo)'}</span>
+                    <TagList tags={l.tags} />
                   </button>
                   <div className="actions">
                     {l.phone && <a className="btn small primary" href={waLink(l.phone, filled?.text)} target="_blank" rel="noreferrer">Conversar</a>}

@@ -1,5 +1,6 @@
 // Lê a lista em JSON, arruma cada campo e separa o que é novo, repetido ou com problema.
 import { normalizePhone, validPhone, samePhone } from './util.js'
+import { cleanTags } from './tracking.js'
 
 export const MODEL = {
   origem: 'Prospecção · Campinas/SP · padarias',
@@ -15,6 +16,7 @@ export const MODEL = {
       maps: 'https://maps.google.com/?q=Padaria+Exemplo',
       problema: 'Não tem site; o cardápio só existe em fotos no Instagram',
       valor: null,
+      tags: ['prioridade'],
       observacao: '4,8 estrelas em 120 avaliações no Google',
     },
   ],
@@ -71,6 +73,7 @@ function toLead(item) {
       value,
       instagram: instagramUrl(item.instagram),
       maps_url: webUrl(item.maps),
+      tags: cleanTags(item.tags),
     },
   }
 }

@@ -21,7 +21,10 @@ export default function ImportLeads({ leads, stages, onClose, onImported }) {
     setBusy(true); setError('')
     try {
       const stage_id = openStages(stages)[0].id
-      const rows = result.fresh.map(({ lead }) => ({ ...lead, stage_id }))
+      // em lote, todas as linhas precisam das mesmas colunas: ou todas levam tags ou nenhuma
+      // (sem tags, a importação continua funcionando antes do script 006)
+      const tagged = result.fresh.some(({ lead }) => lead.tags.length)
+      const rows = result.fresh.map(({ lead: { tags, ...lead } }) => ({ ...lead, stage_id, ...(tagged && { tags }) }))
       const saved = await run(db.from('crm_leads').insert(rows).select())
       const notes = saved.flatMap((row, i) => {
         const note = [result.origin, result.fresh[i].note].filter(Boolean).join(' — ')
@@ -32,7 +35,8 @@ export default function ImportLeads({ leads, stages, onClose, onImported }) {
       if (notes.length) await run(db.from('crm_activities').insert(notes)).catch(() => { message += ' (sem as observações)' })
       onImported(message)
     } catch (e) {
-      setError(/instagram|maps_url/.test(e.message) ? 'Falta rodar supabase/005_prospeccao.sql no Supabase.' : e.message)
+      setError(/instagram|maps_url/.test(e.message) ? 'Falta rodar supabase/005_prospeccao.sql no Supabase.'
+        : /tags/.test(e.message) ? 'Falta rodar supabase/006_tags_e_tempo.sql no Supabase.' : e.message)
       setBusy(false)
     }
   }
